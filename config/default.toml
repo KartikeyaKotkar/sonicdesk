@@ -1,0 +1,39 @@
+[general]
+enabled = true
+volume = 0.25
+profile = "mechanical"
+
+[audio]
+max_voices = 4
+pitch_variation = 0.04
+spatial_audio = true
+
+[events.window_opened]
+enabled = true
+volume = 0.8
+cooldown_ms = 70
+
+[events.window_closed]
+enabled = true
+volume = 0.7
+cooldown_ms = 70
+
+[events.window_focused]
+enabled = false
+volume = 0.35
+cooldown_ms = 150
+
+[events.workspace_changed]
+enabled = true
+volume = 0.65
+cooldown_ms = 100
+
+[events.fullscreen_changed]
+enabled = true
+volume = 0.65
+cooldown_ms = 100
+
+[events.window_moved]
+enabled = true
+volume = 0.55
+cooldown_ms = 100
