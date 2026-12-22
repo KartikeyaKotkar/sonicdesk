@@ -1,4 +1,5 @@
 name: Bug report
+labels: ["bug"]
 description: Report a playback, desktop integration or controls problem.
 title: "[Bug] "
 body:

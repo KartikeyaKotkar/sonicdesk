@@ -1,0 +1,18 @@
+name: Feature request
+description: Suggest an interaction, sound or desktop integration.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you doing when you need this?
+      description: Include your desktop environment if the request concerns a specific platform.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What should SonicDesk do?
+      description: For sounds, describe the trigger and when it should stay quiet.
+    validations:
+      required: true
