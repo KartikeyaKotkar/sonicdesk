@@ -146,7 +146,8 @@ impl Config {
 
 pub struct Engine {
     pub config: Config,
-    pub mixer: Option<Mixer>,
+    mixer: Option<Mixer>,
+    failed: Option<Instant>,
     last: [Option<Instant>; EVENTS.len()],
     random: u32,
 }
@@ -164,6 +165,7 @@ impl Engine {
         Ok(Self {
             config,
             mixer: None,
+            failed: None,
             last: [None; EVENTS.len()],
             random: std::process::id(),
         })
@@ -173,8 +175,29 @@ impl Engine {
         self.random = self.random.wrapping_mul(1664525).wrapping_add(1013904223);
         (self.random as f32 / u32::MAX as f32) * 2. - 1.
     }
+    pub fn audio_status(&self) -> &'static str {
+        if self.failed.is_some() {
+            "unavailable"
+        } else if self.mixer.is_some() {
+            "ready"
+        } else {
+            "standby"
+        }
+    }
+
+    pub fn idle_deadline(&mut self, now: Instant) -> Option<Instant> {
+        let deadline = self.mixer.as_mut()?.release_idle(now);
+        if deadline.is_none() {
+            self.mixer = None;
+        }
+        deadline
+    }
+
     pub fn silence(&mut self) -> Result<(), String> {
         self.last.fill(None);
+        if !self.config.general.enabled || self.config.general.volume == 0. {
+            self.mixer = None;
+        }
         if let Some(m) = &mut self.mixer
             && let Err(e) = m.silence()
         {
@@ -208,7 +231,17 @@ impl Engine {
         let gain = cfg.general.volume * rule.volume;
         let gain = gain * (0.94 + 0.06 * self.jitter());
         let pitch = base * (1. + self.config.audio.pitch_variation * self.jitter());
-        let mixer = self.mixer.as_mut().ok_or("audio unavailable")?;
+        if self
+            .failed
+            .is_some_and(|t| now.duration_since(t) < Duration::from_secs(2))
+        {
+            return Err("audio unavailable".into());
+        }
+        if self.mixer.is_none() {
+            self.mixer = Some(Mixer::open().inspect_err(|_| self.failed = Some(now))?);
+            self.failed = None;
+        }
+        let mixer = self.mixer.as_mut().unwrap();
         match mixer.play(
             EVENTS[index].pcm,
             gain,
@@ -223,6 +256,7 @@ impl Engine {
             Ok(false) => Err("voice limit".into()),
             Err(e) => {
                 self.mixer = None;
+                self.failed = Some(now);
                 Err(e)
             }
         }

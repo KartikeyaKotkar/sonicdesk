@@ -94,7 +94,7 @@ fn command(engine: &mut Engine, cmd: &str, connected: bool) -> Result<String> {
                 engine.config.general.enabled,
                 engine.config.general.volume * 100.,
                 connected,
-                engine.mixer.is_some()
+                engine.audio_status()
             ));
         }
         ["mute"] => engine.config.general.enabled = false,
@@ -194,17 +194,12 @@ fn serve<S: Read + AsRawFd>(
     let mut input = Input::default();
     let mut retry = Instant::now();
     loop {
-        if (compositor.is_none() || engine.mixer.is_none()) && Instant::now() >= retry {
-            if compositor.is_none() {
-                compositor = connect().ok()
-            }
-            if engine.mixer.is_none() {
-                engine.mixer = Mixer::open().ok()
-            }
+        if compositor.is_none() && Instant::now() >= retry {
+            compositor = connect().ok();
             retry = Instant::now() + Duration::from_secs(2);
         }
-        let reconnect = (compositor.is_none() || engine.mixer.is_none()).then_some(retry);
-        let idle = engine.mixer.as_mut().and_then(Mixer::idle_deadline);
+        let reconnect = compositor.is_none().then_some(retry);
+        let idle = engine.idle_deadline(Instant::now());
         let timeout = reconnect
             .into_iter()
             .chain(idle)
@@ -362,12 +357,12 @@ mod tests {
         .unwrap();
         let mut engine = Engine::new(Config::load(&path).unwrap()).unwrap();
         let mut input = Input::default();
-        assert!(command(&mut engine, "test window_opened", false).is_err());
-        engine.mixer = Some(Mixer::open().unwrap());
+        assert_eq!(engine.audio_status(), "standby");
         input.feed(b"activewindowv2>>a\nopenwin", &mut engine);
         input.feed(b"dow>>a,1,class,private title", &mut engine);
         assert_eq!(input.line, b"openwindow>>a,");
         input.feed(b"\n", &mut engine);
+        assert_eq!(engine.audio_status(), "ready");
         let mut run = |cmd: &str| command(&mut engine, cmd, true);
         assert_eq!(
             run("test window_opened").unwrap_err().to_string(),
@@ -402,6 +397,12 @@ mod tests {
 
         fs::write(&path, "[events.window_opened]\ncooldown_ms=5000").unwrap();
         run("reload").unwrap();
+        assert!(
+            engine
+                .idle_deadline(Instant::now() + Duration::from_secs(31))
+                .is_none()
+        );
+        assert_eq!(engine.audio_status(), "standby");
         let (client, control) = UnixDatagram::pair().unwrap();
         let (first, mut mock) = io::pipe().unwrap();
         let (next, mut replacement) = io::pipe().unwrap();

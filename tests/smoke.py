@@ -36,8 +36,9 @@ with tempfile.TemporaryDirectory() as directory:
         try:
             with server.accept()[0] as stream:
                 cli("start", ok=False)
-                assert "audio=true" in cli("status")
+                assert "audio=standby" in cli("status")
                 cli("test", "window_closed")
+                assert "audio=ready" in cli("status")
                 stream.sendall(b"openwindow>>a,1,app,title\n" * 100)
                 time.sleep(.1)
                 cli("test", "window_opened", ok=False)

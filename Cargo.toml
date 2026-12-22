@@ -11,3 +11,8 @@ include = ["src/**", "config/default.toml", "assets/soundpacks/mechanical/*.pcm"
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1

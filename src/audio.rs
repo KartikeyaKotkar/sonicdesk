@@ -60,18 +60,15 @@ impl Mixer {
             Ok(mixer)
         }
     }
-    // Keeping a silent physical stream open still wakes the audio thread.
-    // Leave SDL initialized so the next event only reopens the device.
-    pub fn idle_deadline(&mut self) -> Option<Instant> {
-        if self.device == 0 {
-            return None;
-        }
-        let deadline = self.last_play + Duration::from_secs(1);
-        if Instant::now() < deadline {
-            return Some(deadline);
+    // Close the physical stream promptly but keep the backend warm for short gaps.
+    pub fn release_idle(&mut self, now: Instant) -> Option<Instant> {
+        let sleep = self.last_play + Duration::from_secs(1);
+        let unload = self.last_play + Duration::from_secs(30);
+        if now < sleep {
+            return Some(sleep);
         }
         self.close_device();
-        None
+        (now < unload).then_some(unload)
     }
     fn close_device(&mut self) {
         unsafe {
