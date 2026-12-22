@@ -1,0 +1,14 @@
+[Unit]
+Description=SonicDesk desktop audio feedback
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/sonicdesk start
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target
