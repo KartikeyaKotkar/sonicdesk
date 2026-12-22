@@ -1,5 +1,14 @@
 name: Desktop builds
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -13,7 +22,7 @@ jobs:
             platform: linux
           - os: windows-2025
             platform: windows
-          - os: macos-15
+          - os: macos-26
             platform: macos
     runs-on: ${{ matrix.os }}
     env:
