@@ -1,4 +1,5 @@
 mod audio;
+mod diagnostics;
 mod engine;
 
 use audio::Mixer;
@@ -18,7 +19,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const HELP: &str = "sonicdesk start | stop | status | toggle | mute | reload | volume 0..100 | profile mechanical | test EVENT | doctor";
+const HELP: &str = "sonicdesk start | stop | status | toggle | mute | reload | volume 0..100 | profile mechanical | test EVENT | doctor | report";
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn config_path() -> Result<PathBuf> {
@@ -88,6 +89,7 @@ fn request(runtime: &Path, cmd: &str) -> Result<String> {
 
 fn command(engine: &mut Engine, cmd: &str, connected: bool) -> Result<String> {
     match cmd.split_ascii_whitespace().collect::<Vec<_>>().as_slice() {
+        ["report"] => return Ok(engine.log.report(connected, engine.audio_status())),
         ["status"] => {
             return Ok(format!(
                 "enabled={} volume={:.0}% profile=mechanical hyprland={} audio={}",
@@ -106,7 +108,7 @@ fn command(engine: &mut Engine, cmd: &str, connected: bool) -> Result<String> {
             }
             engine.config.general.volume = value as f32 / 100.;
         }
-        ["reload"] => engine.config = Config::load(&config_path()?)?,
+        ["reload"] => engine.reload(&config_path()?)?,
         ["profile", "mechanical"] => return Ok("mechanical".into()),
         ["test", name] => {
             let i = EVENTS
@@ -196,6 +198,11 @@ fn serve<S: Read + AsRawFd>(
     loop {
         if compositor.is_none() && Instant::now() >= retry {
             compositor = connect().ok();
+            engine.log.record(if compositor.is_some() {
+                "Hyprland connected"
+            } else {
+                "Hyprland unavailable"
+            });
             retry = Instant::now() + Duration::from_secs(2);
         }
         let reconnect = compositor.is_none().then_some(retry);
@@ -253,6 +260,7 @@ fn serve<S: Read + AsRawFd>(
             let mut buf = [0; 8192];
             match stream.read(&mut buf) {
                 Ok(0) | Err(_) => {
+                    engine.log.record("Hyprland disconnected");
                     compositor = None;
                     input = Input::default();
                 }
@@ -284,6 +292,18 @@ fn run() -> Result<()> {
     }
     match cmd.as_str() {
         "start" => daemon(&runtime)?,
+        "report" => match request(&runtime, "report") {
+            Ok(report) => println!("{report}"),
+            Err(_) => {
+                let valid = config_path().is_ok_and(|p| Config::load(&p).is_ok());
+                println!(
+                    "SonicDesk {} / {} {}\nDaemon unavailable\nConfiguration valid: {valid}",
+                    env!("CARGO_PKG_VERSION"),
+                    env::consts::OS,
+                    env::consts::ARCH
+                );
+            }
+        },
         "doctor" => {
             let path = config_path()?;
             let config = Engine::new(Config::load(&path)?)?;

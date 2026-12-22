@@ -49,6 +49,9 @@ with tempfile.TemporaryDirectory() as directory:
                 config.write_text("[audio]\nmax_voices=-1")
                 cli("reload", ok=False)
                 assert "40%" in cli("status")
+                report = cli("report")
+                assert "Configuration rejected" in report
+                assert all(value not in report for value in ("title", "app,", directory, "window_opened"))
                 with listen("next") as replacement:
                     server.close()  # Leave a stale socket as a crashed compositor would.
                     stream.close()

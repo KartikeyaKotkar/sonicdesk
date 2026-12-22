@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a playback, desktop integration or controls problem.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove private information before posting. Do not attach full system
+        logs, window titles or personal files. GitHub issues may be public.
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system, version and desktop environment
+      placeholder: Windows 11, macOS 15, or Linux with Hyprland 0.57
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Optional diagnostic report
+      description: Before quitting, open Diagnostics or run sonicdesk report on Linux. Review the output and paste only what you want to share.
+      render: text

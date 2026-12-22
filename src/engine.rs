@@ -145,6 +145,7 @@ impl Config {
 }
 
 pub struct Engine {
+    pub log: crate::diagnostics::Diagnostics,
     pub config: Config,
     mixer: Option<Mixer>,
     failed: Option<Instant>,
@@ -164,6 +165,7 @@ impl Engine {
         }
         Ok(Self {
             config,
+            log: crate::diagnostics::Diagnostics::new(),
             mixer: None,
             failed: None,
             last: [None; EVENTS.len()],
@@ -174,6 +176,12 @@ impl Engine {
     fn jitter(&mut self) -> f32 {
         self.random = self.random.wrapping_mul(1664525).wrapping_add(1013904223);
         (self.random as f32 / u32::MAX as f32) * 2. - 1.
+    }
+    pub fn reload(&mut self, path: &Path) -> Result<(), String> {
+        self.config =
+            Config::load(path).inspect_err(|_| self.log.record("Configuration rejected"))?;
+        self.log.record("Configuration loaded");
+        Ok(())
     }
     pub fn audio_status(&self) -> &'static str {
         if self.failed.is_some() {
@@ -238,8 +246,13 @@ impl Engine {
             return Err("audio unavailable".into());
         }
         if self.mixer.is_none() {
-            self.mixer = Some(Mixer::open().inspect_err(|_| self.failed = Some(now))?);
-            self.failed = None;
+            self.mixer = Some(Mixer::open().inspect_err(|_| {
+                self.log.record("Audio initialization failed");
+                self.failed = Some(now);
+            })?);
+            if self.failed.take().is_some() {
+                self.log.record("Audio recovered");
+            }
         }
         let mixer = self.mixer.as_mut().unwrap();
         match mixer.play(
@@ -256,6 +269,7 @@ impl Engine {
             Ok(false) => Err("voice limit".into()),
             Err(e) => {
                 self.mixer = None;
+                self.log.record("Audio playback failed");
                 self.failed = Some(now);
                 Err(e)
             }
