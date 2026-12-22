@@ -1,0 +1,29 @@
+SonicDesk  |  Mechanical sound feedback
+
+Start at low speaker volume. The included sounds work offline.
+
+Windows 10/11 x64
+Extract the folder first. Keep SDL3.dll beside SonicDesk.exe. Open the
+executable and use the speaker or audio icon in the notification area.
+The menu also appears under hidden icons. This build is unsigned.
+Settings file: %APPDATA%\SonicDesk\config.toml
+
+macOS 12 or newer, Apple silicon or Intel
+Move SonicDesk.app into Applications and open it. Use the speaker menu
+in the menu bar. This build is ad hoc signed, without Apple notarization.
+macOS may block it. Only run builds from a source you trust.
+Settings file: ~/Library/Application Support/SonicDesk/config.toml
+
+Linux x86_64
+Install SDL3 and GTK 3 from your distribution. Keep both executables together.
+Run ./sonicdesk gui and choose Start. For automatic feedback, run inside
+Hyprland. Run ./sonicdesk --help for the standalone CLI.
+Settings file: ~/.config/sonicdesk/config.toml or $XDG_CONFIG_HOME/sonicdesk/config.toml
+
+Menu changes last for this session. To make permanent changes, copy
+default.toml to the settings path, edit that file, then use Reload.
+Focus sounds are off by default. Preview tests the window opening sound.
+
+If something goes wrong, open Diagnostics before quitting. Review the report
+and paste it into a GitHub bug report if you choose. Nothing is uploaded
+automatically. Avoid including personal files or window titles.
