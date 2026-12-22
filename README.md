@@ -1,10 +1,20 @@
 # SonicDesk
 
-SonicDesk gives desktop interactions short mechanical sounds. Windows open
-with a spring release, close with a latch and slide between workspaces.
-Each sound varies slightly in pitch and volume. Everything runs locally.
+[![Desktop builds](https://github.com/KartikeyaKotkar/sonicdesk/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/KartikeyaKotkar/sonicdesk/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-247964)](LICENSE)
 
-[Watch the 25-second demo](docs/demo.mp4) · [Build from source](CONTRIBUTING.md) · [Memory measurements](docs/performance.md)
+Hear a spring release when a window opens, a latch when it closes and
+a soft slide when you switch workspaces. SonicDesk adds short mechanical
+sounds to desktop interactions, with small variations in pitch and volume.
+It runs offline and leaves focus sounds off by default.
+
+**[Download the preview](https://github.com/KartikeyaKotkar/sonicdesk/releases)** · [Watch with sound](docs/demo.mp4) · [Build from source](CONTRIBUTING.md) · [Memory measurements](docs/performance.md)
+
+[![Live Hyprland recording showing desktop events and the demo configuration](docs/preview.png)](docs/demo.mp4)
+
+*25-second Hyprland recording. The same actions play twice. Sound starts
+on the second pass. The terminal panels are recording aids.*
+[How it was captured](#about-the-demo)
 
 ## Choose your desktop
 
@@ -22,8 +32,8 @@ can preview sounds but have no automatic feedback yet.
 
 ## Get started
 
-Use an archive from a successful **Desktop builds** workflow run or
-[build locally](CONTRIBUTING.md). Each archive includes setup notes, a
+Choose your platform from [Releases](https://github.com/KartikeyaKotkar/sonicdesk/releases)
+or [build locally](CONTRIBUTING.md). Each archive includes setup notes, a
 sample configuration and licenses. Windows builds are unsigned. Mac builds
 use ad hoc signatures and have no Apple notarization. Your OS may block
 these development builds. Only open software you trust.
@@ -44,9 +54,9 @@ and close a window or switch apps. Use **Quit** or **Stop** to end feedback.
 
 Before quitting, open **Diagnostics**. On Linux you can also run
 `sonicdesk report`. Use **Copy report**, or Ctrl+C in the Windows
-diagnostics dialog. Review the text before pasting it into the **Bug report** form in GitHub
-Issues. Include the OS version, exact steps and
-expected behavior. Please omit private files, screenshots with personal
+diagnostics dialog. Review the text before pasting it into
+the [bug report form](https://github.com/KartikeyaKotkar/sonicdesk/issues/new?template=bug.yml).
+Include the OS version, exact steps and expected behavior. Please omit private files, screenshots with personal
 information and full system logs.
 
 The report contains version, platform, audio and event source status, and
@@ -54,6 +64,9 @@ up to 16 recent health messages with relative times. The log lives in RAM.
 No desktop activity history, window titles, paths or raw error messages
 are included. SonicDesk never submits reports for you. A crash clears the
 log. If the app fails to start, include the startup error after redaction.
+
+For a new interaction or integration, [describe your use case](https://github.com/KartikeyaKotkar/sonicdesk/issues/new?template=feature.yml).
+Please [report security issues privately](SECURITY.md).
 
 ## Settings
 
@@ -146,8 +159,7 @@ startup method.
 
 ## About the demo
 
-The same window and
-workspace actions run twice in a nested Hyprland 0.57.2 session. The first
+The same window and workspace actions run twice in a nested Hyprland 0.57.2 session. The first
 pass is muted. Around 12 seconds in, `sonicdesk toggle` enables feedback.
 The recording captures the release daemon’s stereo output through a
 dedicated PipeWire sink. Focus feedback is enabled and volume is set to 85%

@@ -4,12 +4,13 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
 license = "MIT"
+repository = "https://github.com/KartikeyaKotkar/sonicdesk"
 description = "Offline mechanical audio feedback for Linux, macOS and Windows"
 include = [
     "build.rs", "native/**", "src/**", "config/default.toml",
     "assets/soundpacks/mechanical/*.pcm", "assets/soundpacks/mechanical/README.md",
     "scripts/*.py", "scripts/*.sh", "packaging/**", "tests/*.py",
-    "docs/demo.mp4", "plan.md", "README.md", "LICENSE",
+    "docs/**", "CONTRIBUTING.md", "SECURITY.md", "plan.md", "README.md", "LICENSE",
 ]
 
 [target.'cfg(target_os = "linux")'.dependencies]
