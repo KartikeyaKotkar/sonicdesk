@@ -131,3 +131,42 @@ pub fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn menu_handles_controls_and_reports_without_activity_details() {
+        let path = env::temp_dir().join(format!("sd-test-{}", std::process::id()));
+        fs::create_dir(&path).unwrap();
+        let config_path = path.join("config.toml");
+        let engine = Engine::new(Config::load(&config_path).unwrap()).unwrap();
+        SESSION.set(Some(Session {
+            engine,
+            path: config_path.clone(),
+        }));
+        assert_eq!(sd_volume(), 25);
+        assert!(sd_action(50));
+        assert_eq!(sd_volume(), 50);
+        assert!(sd_action(101));
+        assert!(!sd_enabled());
+        assert!(!sd_action(102));
+        unsafe { sd_event(c"window_opened".as_ptr()) }
+        assert_eq!(sd_idle_ms(), 0);
+        fs::write(&config_path, "[general]\nprofile='private profile'").unwrap();
+        assert!(!sd_action(103));
+        assert_eq!(sd_volume(), 50);
+        let mut buffer = [0; 2048];
+        unsafe { sd_report(buffer.as_mut_ptr()) }
+        let report = CStr::from_bytes_until_nul(&buffer)
+            .unwrap()
+            .to_str()
+            .unwrap();
+        assert!(report.contains("Configuration rejected"));
+        assert!(!report.contains("private") && !report.contains("window_opened"));
+        SESSION.set(None);
+        fs::remove_file(config_path).unwrap();
+        fs::remove_dir(path).unwrap();
+    }
+}
