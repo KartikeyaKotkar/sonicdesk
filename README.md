@@ -1,78 +1,71 @@
 # SonicDesk
 
-SonicDesk adds short mechanical sounds to six Hyprland interactions. It runs
-locally as your user, does not log desktop activity and needs no elevated
-input access. Focus feedback is off by default.
+SonicDesk gives desktop interactions short mechanical sounds. Windows open
+with a spring release, close with a latch and slide between workspaces.
+Each sound varies slightly in pitch and volume. Everything runs locally.
 
-[Watch the live Hyprland recording](docs/demo.mp4). The same window and
-workspace actions run twice in a nested Hyprland 0.57.2 session. The first
-pass is muted. Around 12 seconds in, `sonicdesk toggle` enables feedback.
-The recording captures the release daemon’s stereo output through a
-dedicated PipeWire sink. Focus feedback is enabled and volume is set to 85%
-for the demo.
+[Watch the 25-second demo](docs/demo.mp4) · [Build from source](CONTRIBUTING.md) · [Memory measurements](docs/performance.md)
 
-The terminal panels are recording aids. They read live Hyprland events,
-SonicDesk status, the session configuration and the bundled PCM files.
-The actions are scripted through `hyprctl`. The windows, transitions and
-sound all come from the running session.
+## Choose your desktop
 
-## Build and run
+| Platform | Controls | Automatic feedback |
+| --- | --- | --- |
+| Linux x86-64 | GTK 3 settings window and CLI | Six Hyprland events listed below |
+| Windows 10/11 x64 | Notification area menu | Top-level window show, hide and foreground changes |
+| macOS 12+ on Intel or Apple silicon | Menu bar | Regular app launch, quit, activation and Space changes |
 
-Use Linux with Hyprland and SDL 3.2+ (libSDL3). Building
-requires Rust 1.89+, Cargo, a linker and the SDL3 development library.
-Cargo may need network access on the first build. The installed program
-works offline. Python 3 is only needed for the smoke test and sample generator.
-On KDE Plasma, the CLI can preview sounds but automatic feedback requires
-a Hyprland session. There is no KWin event adapter yet.
+Focus sounds are off by default. Windows show and hide can include actions
+other than creation and destruction. macOS observes applications through
+NSWorkspace, so opening a second window inside a running app may be silent.
+No Accessibility permission is needed. Linux desktops other than Hyprland
+can preview sounds but have no automatic feedback yet.
 
-```sh
-cargo build --locked --release
-install -Dm755 target/release/sonicdesk "$HOME/.local/bin/sonicdesk"
-export PATH="$HOME/.local/bin:$PATH"
-sonicdesk start
-```
+## Get started
 
-Keep the first terminal open. In a second terminal with the same PATH, run
-the following commands. Start at low speaker volume.
+Use an archive from a successful **Desktop builds** workflow run or
+[build locally](CONTRIBUTING.md). Each archive includes setup notes, a
+sample configuration and licenses. Windows builds are unsigned. Mac builds
+use ad hoc signatures and have no Apple notarization. Your OS may block
+these development builds. Only open software you trust.
 
-```sh
-sonicdesk doctor
-sonicdesk status
-sonicdesk test window_opened
-sonicdesk volume 25
-sonicdesk profile mechanical
-sonicdesk mute
-sonicdesk toggle
-sonicdesk reload
-sonicdesk stop
-```
+- **Windows** — Extract the whole ZIP, keep `SDL3.dll` next to
+  `SonicDesk.exe` and open the executable. Check hidden tray icons.
+- **macOS** — Move `SonicDesk.app` to Applications, open it and use
+  the speaker menu. The app has no Dock window.
+- **Linux** — Install SDL 3.2+ and GTK 3. Extract the tarball, keep the two
+  executables together and run `./sonicdesk gui`. Click **Start**.
+  Closing the window leaves the daemon running and releases GTK.
+  The headless CLI needs only SDL3.
 
-`start` runs in the foreground. Ctrl+C and SIGTERM also stop it. Only one
-daemon can run per private `XDG_RUNTIME_DIR`. The doctor checks configuration,
-assets, compositor and audio independently of daemon startup. A missing
-daemon alone does not fail the check.
+Start at low speaker volume. Try **Preview**, adjust the volume, then open
+and close a window or switch apps. Use **Quit** or **Stop** to end feedback.
 
-## Automatic startup
+## Report a problem
 
-For sessions that activate the systemd graphical session target, install
-the user unit after stopping any manually started instance.
+Before quitting, open **Diagnostics**. On Linux you can also run
+`sonicdesk report`. Use **Copy report**, or Ctrl+C in the Windows
+diagnostics dialog. Review the text before pasting it into the **Bug report** form in GitHub
+Issues. Include the OS version, exact steps and
+expected behavior. Please omit private files, screenshots with personal
+information and full system logs.
 
-```sh
-install -Dm644 packaging/sonicdesk.service "$HOME/.config/systemd/user/sonicdesk.service"
-systemctl --user daemon-reload
-systemctl --user enable --now sonicdesk.service
-```
-
-Use `systemctl --user disable --now sonicdesk.service` to undo automatic startup.
-For a Hyprland session without that target, configure the session's startup
-command to run `~/.local/bin/sonicdesk start` once instead. Use only one
-startup method.
+The report contains version, platform, audio and event source status, and
+up to 16 recent health messages with relative times. The log lives in RAM.
+No desktop activity history, window titles, paths or raw error messages
+are included. SonicDesk never submits reports for you. A crash clears the
+log. If the app fails to start, include the startup error after redaction.
 
 ## Settings
 
-Defaults are embedded. To customize them, copy [default.toml](config/default.toml)
-to `$XDG_CONFIG_HOME/sonicdesk/config.toml` (normally
-`~/.config/sonicdesk/config.toml`) or create a partial file like this one.
+Changes made through the controls last for the current session. To save
+preferences, copy [default.toml](config/default.toml) to the path below
+or create a partial file, then choose **Reload** or **Reload settings**.
+
+| Platform | Configuration |
+| --- | --- |
+| Linux | `$XDG_CONFIG_HOME/sonicdesk/config.toml` or `~/.config/sonicdesk/config.toml` |
+| Windows | `%APPDATA%\SonicDesk\config.toml` |
+| macOS | `~/Library/Application Support/SonicDesk/config.toml` |
 
 ```toml
 [general]
@@ -84,17 +77,42 @@ volume = 0.3
 cooldown_ms = 200
 ```
 
-Run `sonicdesk reload` after editing. Invalid settings leave the previous
-configuration active. A successful reload or restart replaces temporary
-CLI changes. Removing the file restores defaults on reload.
+Invalid reloads keep previous settings. Removing the file and reloading
+restores defaults. The only bundled profile is `mechanical`.
 
-- General settings include `enabled`, `volume` (0–1) and `profile` (only
-  `"mechanical"`). The CLI takes volume in whole percent from 0 to 100.
+- General and event volumes range from 0 to 1. Each event also accepts
+  `enabled` and `cooldown_ms` (0–60000).
 - Audio settings include `max_voices` (1–16, default 4), `pitch_variation`
   (0–0.25, default 0.04) and `spatial_audio` (boolean).
-- Each event accepts `enabled`, `volume` (0–1) and `cooldown_ms` (0–60000).
-  Preview with `sonicdesk test EVENT` even if the event is disabled.
-  Mute, zero volume, cooldowns and voice limits still apply.
+
+## Linux commands
+
+```sh
+sonicdesk gui
+sonicdesk status
+sonicdesk test window_opened
+sonicdesk volume 25
+sonicdesk mute
+sonicdesk toggle
+sonicdesk reload
+sonicdesk doctor
+sonicdesk report
+sonicdesk stop
+```
+
+For headless use, run `sonicdesk start` in the foreground. Ctrl+C and
+SIGTERM stop the daemon. Preview can play a disabled event but respects
+mute, zero volume, cooldowns and voice limits.
+
+If `hyprland=false`, check `HYPRLAND_INSTANCE_SIGNATURE` and
+`$XDG_RUNTIME_DIR/hypr`. SonicDesk retries every two seconds and can
+recover a single live instance after a stale socket. Audio starts in
+`standby`, becomes `ready` after initialization and returns to standby
+after 30 seconds of silence. If `unavailable`, run `sonicdesk doctor`
+to check the device. Playback retries on the next audible event after a
+two-second backoff. Doctor output may include paths. Use `report` for sharing.
+
+### Hyprland events
 
 | Event | Hyprland message | Sound |
 | --- | --- | --- |
@@ -110,57 +128,38 @@ when spatial audio is enabled. No window position lookup is required.
 The daemon listens to the event socket only. It ignores legacy duplicates
 and discards titles. It does not monitor input, files or the clipboard.
 
-## Troubleshooting and tests
+### Linux automatic startup
 
-If status reports `hyprland=false`, check the session's
-`HYPRLAND_INSTANCE_SIGNATURE` and `$XDG_RUNTIME_DIR/hypr`. If the named
-socket is absent or stale, SonicDesk looks for exactly one live instance. If status
-reports `audio=false`, check the default SDL playback device. The daemon
-retries unavailable connections every two seconds. When connected, it
-blocks waiting for events. SDL handles mixing and default device changes.
-The daemon releases the playback device after one second without sounds.
-An idle daemon can report `audio=true` because SDL is ready to reopen playback
-on demand. Run `sonicdesk doctor` for a fresh device check. Serde and TOML
-handle configuration in the daemon.
+For sessions that activate the systemd graphical session target, install
+the user unit after stopping any manually started instance.
 
 ```sh
-cargo test --locked
-cargo build --locked --release
-python3 tests/smoke.py
+install -Dm644 packaging/sonicdesk.service "$HOME/.config/systemd/user/sonicdesk.service"
+systemctl --user daemon-reload
+systemctl --user enable --now sonicdesk.service
 ```
 
-The Rust tests use dummy SDL audio, paired control sockets and mock input.
-The smoke test needs permission to bind temporary Unix sockets. It starts a
-private mock compositor, sends a burst of events, replaces the compositor
-and checks shutdown. It does not use your desktop or speakers.
+Use `systemctl --user disable --now sonicdesk.service` to undo automatic startup.
+For a Hyprland session without that target, configure the session's startup
+command to run `~/.local/bin/sonicdesk start` once instead. Use only one
+startup method.
 
-## Local validation
+## About the demo
 
-A release build ran on an AMD Ryzen 7 4800H under Hyprland 0.57.2 nested in
-virtual KWin. All six IPC event types appeared during window and workspace
-operations. SDL 3.4.22 used PipeWire 1.6.12 with a 48 kHz stereo virtual
-sink and a requested 256-frame buffer.
+The same window and
+workspace actions run twice in a nested Hyprland 0.57.2 session. The first
+pass is muted. Around 12 seconds in, `sonicdesk toggle` enables feedback.
+The recording captures the release daemon’s stereo output through a
+dedicated PipeWire sink. Focus feedback is enabled and volume is set to 85%
+for the demo.
 
-| Workload | CPU, one core | Sampled RSS |
-| --- | --- | --- |
-| Idle, 10 seconds | 0 recorded ticks | 8,688 KiB |
-| 12 workspace switches over 6.1 seconds | 0.66% | 10,140 KiB |
-| Muted, 12 switches over 6.1 seconds | 0 recorded ticks | 8,704 KiB |
-
-CPU figures use differences in Linux process user and system ticks. Zero
-ticks means below measurement resolution. RSS was sampled at the end of
-each interval. These are short local measurements.
-
-A second IPC listener timestamped workspace events. A monitor of the virtual
-sink reported the first signal above threshold in 5 ms blocks. Median delay
-across 11 warm switches was 14.1 ms. The first switch after idle took 33.7 ms,
-above the 30 ms target. This includes monitor buffering and excludes
-physical playback. A separate 128-frame trial raised active CPU to about
-0.99% and still took 30.3 ms after idle, so the default remains 256.
-Validate cold starts with a synchronized hardware loopback, hotplug and
-longer sessions before making end-to-end latency claims.
+The terminal panels are recording aids. They read live Hyprland events,
+SonicDesk status, the session configuration and the bundled PCM files.
+The actions are scripted through `hyprctl`. The windows, transitions and
+sound all come from the running session.
 
 ## Licensing
 
-Source code uses the [MIT license](LICENSE). The original mechanical
-[assets and provenance](assets/soundpacks/mechanical/README.md) are CC0.
+Source code uses the [MIT license](LICENSE). Original mechanical
+[sound assets](assets/soundpacks/mechanical/README.md) are CC0.
+Windows and macOS packages include SDL3 under its zlib license.
