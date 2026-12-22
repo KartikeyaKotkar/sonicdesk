@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const HELP: &str = "sonicdesk start | stop | status | toggle | mute | reload | volume 0..100 | profile mechanical | test EVENT | doctor | report";
+const HELP: &str = "sonicdesk start | stop | status | toggle | mute | reload | volume 0..100 | profile mechanical | test EVENT | gui | doctor | report";
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn config_path() -> Result<PathBuf> {
@@ -276,6 +276,12 @@ fn run() -> Result<()> {
             println!("  {}", e.name)
         }
         return Ok(());
+    }
+    if cmd == "gui" {
+        use std::os::unix::process::CommandExt;
+        let path = env::current_exe()?.with_file_name("sonicdesk-settings");
+        let error = std::process::Command::new(path).exec();
+        return Err(format!("install sonicdesk-settings beside sonicdesk: {error}").into());
     }
     let runtime = PathBuf::from(env::var_os("XDG_RUNTIME_DIR").ok_or("missing XDG_RUNTIME_DIR")?);
     let meta = runtime.symlink_metadata()?;

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SonicDesk
+Comment=Control desktop sound feedback
+Exec=sonicdesk gui
+Icon=audio-volume-high
+Categories=AudioVideo;Audio;Settings;
+Terminal=false
