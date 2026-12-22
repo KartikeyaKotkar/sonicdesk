@@ -81,3 +81,5 @@ python3 scripts/package.py macos
   distinguish first playback after idle from warm playback.
 - When changing bundled sound assets, update the generator and provenance.
   Run `python3 scripts/samples.py` to regenerate the mechanical samples.
+
+Please follow the [community guidelines](CODE_OF_CONDUCT.md) in issues and reviews.
