@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
 license = "MIT"
-description = "Offline mechanical audio feedback for Hyprland"
-include = ["src/**", "config/default.toml", "assets/soundpacks/mechanical/*.pcm", "assets/soundpacks/mechanical/README.md", "scripts/samples.py", "packaging/sonicdesk.service", "tests/smoke.py", "docs/demo.mp4", "plan.md", "README.md", "LICENSE"]
+description = "Offline mechanical audio feedback for Linux, macOS and Windows"
+include = ["build.rs", "native/**", "src/**", "config/default.toml", "assets/soundpacks/mechanical/*.pcm", "assets/soundpacks/mechanical/README.md", "scripts/samples.py", "packaging/sonicdesk.service", "tests/smoke.py", "docs/demo.mp4", "plan.md", "README.md", "LICENSE"]
 
 [dependencies]
 libc = "0.2"
@@ -16,3 +16,6 @@ toml = { version = "1", default-features = false, features = ["parse", "serde", 
 strip = true
 lto = "thin"
 codegen-units = 1
+
+[build-dependencies]
+cc = "1"

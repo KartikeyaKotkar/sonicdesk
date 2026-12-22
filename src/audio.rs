@@ -11,7 +11,8 @@ struct Spec {
     freq: i32,
 }
 type Stream = *mut c_void;
-#[link(name = "SDL3")]
+#[cfg_attr(target_os = "macos", link(name = "SDL3", kind = "framework"))]
+#[cfg_attr(not(target_os = "macos"), link(name = "SDL3"))]
 unsafe extern "C" {
     fn SDL_SetHint(name: *const c_char, value: *const c_char) -> bool;
     fn SDL_Init(flags: u32) -> bool;

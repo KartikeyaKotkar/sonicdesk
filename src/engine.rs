@@ -7,6 +7,7 @@ use std::{
 
 pub struct Event {
     pub name: &'static str,
+    #[cfg(any(target_os = "linux", test))]
     wire: &'static [u8],
     pcm: &'static [u8],
 }
@@ -14,6 +15,7 @@ macro_rules! event {
     ($name:literal, $wire:literal) => {
         Event {
             name: $name,
+            #[cfg(any(target_os = "linux", test))]
             wire: $wire,
             pcm: include_bytes!(concat!("../assets/soundpacks/mechanical/", $name, ".pcm")),
         }
@@ -29,10 +31,12 @@ pub const EVENTS: [Event; 6] = [
     event!("window_moved", b"movewindowv2"),
 ];
 
+#[cfg(any(target_os = "linux", test))]
 #[derive(Default)]
 pub struct Adapter {
     workspace: Option<i32>,
 }
+#[cfg(any(target_os = "linux", test))]
 impl Adapter {
     pub fn parse(&mut self, line: &[u8]) -> Option<(usize, f32, f32)> {
         let split = line.iter().position(|&x| x == b'>')?;

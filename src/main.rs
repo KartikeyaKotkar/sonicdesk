@@ -8,3 +8,8 @@ mod engine;
 mod linux;
 #[cfg(target_os = "linux")]
 use linux::main;
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+mod desktop;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+use desktop::main;
