@@ -22,7 +22,7 @@ jobs:
             platform: linux
           - os: windows-2025
             platform: windows
-          - os: macos-26
+          - os: macos-26-intel
             platform: macos
     runs-on: ${{ matrix.os }}
     env:
